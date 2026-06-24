@@ -1,21 +1,11 @@
 import { Report, UserStats } from "@/types";
-import { sampleHistoryReports } from "@/data/mockData";
 
 const HISTORY_KEY = "interview-bot-history";
-const FIRST_VISIT_KEY = "interview-bot-visited";
 
 export function getHistoryReports(): Report[] {
-  if (typeof window === "undefined") return sampleHistoryReports;
+  if (typeof window === "undefined") return [];
 
-  const hasVisited = localStorage.getItem(FIRST_VISIT_KEY);
   const stored = localStorage.getItem(HISTORY_KEY);
-
-  if (!hasVisited) {
-    localStorage.setItem(FIRST_VISIT_KEY, "true");
-    localStorage.setItem(HISTORY_KEY, JSON.stringify(sampleHistoryReports));
-    return sampleHistoryReports;
-  }
-
   if (!stored) return [];
   try {
     return JSON.parse(stored) as Report[];
@@ -43,7 +33,7 @@ export function clearHistory(): void {
 }
 
 export function computeUserStats(): UserStats {
-  const reports = typeof window !== "undefined" ? getHistoryReports() : sampleHistoryReports;
+  const reports = getHistoryReports();
 
   if (reports.length === 0) {
     return {

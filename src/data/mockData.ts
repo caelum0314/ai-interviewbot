@@ -1,4 +1,4 @@
-import { Question, Report, Category, Difficulty } from "@/types";
+import { Question, Category, Difficulty } from "@/types";
 
 export const difficultyColor: Record<Difficulty, string> = {
   简单: "bg-emerald-100 text-emerald-700 border-emerald-200",
@@ -9279,80 +9279,4 @@ export const questionBank: Question[] = [
   },
 ];
 
-export const sampleHistoryReports: Report[] = [
-  {
-    id: "r-1",
-    jobTitle: "产品经理",
-    identity: "社招",
-    type: "行为面试",
-    difficulty: "中等",
-    date: "2026-06-20T10:30:00.000Z",
-    totalScore: 85,
-    level: "良好",
-    dimensions: [
-      { name: "岗位匹配度", score: 22, fullScore: 25 },
-      { name: "逻辑完整度", score: 21, fullScore: 25 },
-      { name: "表达流畅度", score: 20, fullScore: 25 },
-      { name: "专业能力", score: 22, fullScore: 25 },
-    ],
-    suggestions: [
-      "增加项目量化结果，用数据体现价值",
-      "突出个人贡献而非团队整体",
-      "在回答中更明确地呼应岗位要求",
-    ],
-    comment:
-      "你的表达流畅，逻辑较清晰，能够结合项目经验回答问题。但部分答案缺少数据支撑，建议采用 STAR 法则组织答案，并突出个人贡献。",
-    answers: [],
-    questions: [],
-  },
-  {
-    id: "r-2",
-    jobTitle: "前端工程师",
-    identity: "应届生",
-    type: "专业面试",
-    difficulty: "中等",
-    date: "2026-06-18T14:20:00.000Z",
-    totalScore: 78,
-    level: "良好",
-    dimensions: [
-      { name: "岗位匹配度", score: 20, fullScore: 25 },
-      { name: "逻辑完整度", score: 19, fullScore: 25 },
-      { name: "表达流畅度", score: 20, fullScore: 25 },
-      { name: "专业能力", score: 19, fullScore: 25 },
-    ],
-    suggestions: [
-      "加强对底层原理的理解，避免只停留在 API 使用层面",
-      "项目介绍中补充具体技术指标",
-      "多练习将复杂概念用简洁语言表达",
-    ],
-    comment:
-      "基础概念掌握较好，回答思路清晰。但在项目经验和深度原理方面还有提升空间，建议结合实际案例说明技术选型原因。",
-    answers: [],
-    questions: [],
-  },
-  {
-    id: "r-3",
-    jobTitle: "运营专员",
-    identity: "转行",
-    type: "行为面试",
-    difficulty: "简单",
-    date: "2026-06-15T09:00:00.000Z",
-    totalScore: 90,
-    level: "优秀",
-    dimensions: [
-      { name: "岗位匹配度", score: 23, fullScore: 25 },
-      { name: "逻辑完整度", score: 22, fullScore: 25 },
-      { name: "表达流畅度", score: 23, fullScore: 25 },
-      { name: "专业能力", score: 22, fullScore: 25 },
-    ],
-    suggestions: [
-      "继续保持案例驱动的回答风格",
-      "尝试补充更多行业数据增强说服力",
-      "关注最新运营玩法与平台规则",
-    ],
-    comment:
-      "表现非常优秀，逻辑严密，案例丰富，表达自信。对运营岗位的核心能力有清晰认知，建议在数据化表达上更进一步。",
-    answers: [],
-    questions: [],
-  },
-];
+
