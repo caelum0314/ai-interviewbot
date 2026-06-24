@@ -71,17 +71,6 @@ export function Sidebar() {
         })}
       </nav>
 
-      <div className="p-4">
-        <div className="rounded-2xl gradient-purple-subtle p-4">
-          <p className="text-sm font-semibold text-foreground">升级 Pro</p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            解锁无限次 AI 面试与深度报告分析
-          </p>
-          <button className="mt-3 w-full rounded-lg bg-primary py-2 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90">
-            了解更多
-          </button>
-        </div>
-      </div>
     </aside>
   );
 }
