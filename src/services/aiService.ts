@@ -22,6 +22,7 @@ export interface AIFollowUpInput {
 
 const AI_API_KEY = process.env.NEXT_PUBLIC_AI_API_KEY || "";
 const AI_API_URL = process.env.NEXT_PUBLIC_AI_API_URL || "";
+const AI_MODEL = process.env.NEXT_PUBLIC_AI_MODEL || "glm-4-flash";
 
 /**
  * 判断当前是否配置了真实 AI API
@@ -102,7 +103,7 @@ async function callAI(prompt: string): Promise<string> {
       Authorization: `Bearer ${AI_API_KEY}`,
     },
     body: JSON.stringify({
-      model: "gpt-3.5-turbo",
+      model: AI_MODEL,
       messages: [
         { role: "system", content: "你是一个专业的面试题目生成助手。" },
         { role: "user", content: prompt },
