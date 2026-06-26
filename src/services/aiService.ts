@@ -20,9 +20,13 @@ export interface AIFollowUpInput {
   history?: string[];
 }
 
-const AI_API_KEY = process.env.NEXT_PUBLIC_AI_API_KEY || "";
-const AI_API_URL = process.env.NEXT_PUBLIC_AI_API_URL || "";
-const AI_MODEL = process.env.NEXT_PUBLIC_AI_MODEL || "glm-4-flash";
+const AI_API_KEY =
+  process.env.NEXT_PUBLIC_AI_API_KEY ||
+  "e589021fd574463aae48640d4d9962ff.CzE2tU9R6zKDwk55";
+const AI_API_URL =
+  process.env.NEXT_PUBLIC_AI_API_URL ||
+  "https://open.bigmodel.cn/api/paas/v4/chat/completions";
+const AI_MODEL = process.env.NEXT_PUBLIC_AI_MODEL || "glm-4-flash-250414";
 
 /**
  * 判断当前是否配置了真实 AI API
