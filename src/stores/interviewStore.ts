@@ -22,7 +22,7 @@ interface InterviewState {
   startInterview: (config: InterviewConfig) => Promise<void>;
   submitAnswer: (content: string) => void;
   submitFollowUpAnswer: (content: string) => void;
-  finishInterview: () => Report | null;
+  finishInterview: () => Promise<Report | null>;
   resetSession: () => void;
   setCurrentReport: (report: Report | null) => void;
   getCurrentQuestion: () => Question | null;
@@ -130,12 +130,12 @@ export const useInterviewStore = create<InterviewState>((set, get) => ({
     }
   },
 
-  finishInterview: () => {
+  finishInterview: async () => {
     const { session } = get();
     if (!session) return null;
 
     set({ isGenerating: true });
-    const report = generateReport(session.config, session.questions, session.answers);
+    const report = await generateReport(session.config, session.questions, session.answers);
     saveReport(report);
 
     set({ currentReport: report, session: null, isGenerating: false });

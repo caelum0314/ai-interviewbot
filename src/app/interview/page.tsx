@@ -150,7 +150,7 @@ export default function InterviewPage() {
     if (currentIndex + 1 >= questions.length) {
       setIsFinishing(true);
       await new Promise((resolve) => setTimeout(resolve, 400));
-      finishInterview();
+      await finishInterview();
       router.push("/report");
       return;
     }

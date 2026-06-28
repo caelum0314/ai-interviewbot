@@ -5,8 +5,10 @@ import { calculateScore } from "./scoringEngine";
 import {
   generateAIQuestions,
   generateFollowUp,
+  generateAIComment,
   AIQuestionInput,
   AIFollowUpInput,
+  AICommentInput,
 } from "@/services/aiService";
 import { matchCategory, getQuestionsByCategory } from "./questionUtils";
 
@@ -42,7 +44,7 @@ export async function generateQuestions(config: InterviewConfig): Promise<Questi
       ...q,
       id: q.id.startsWith("ai-") ? q.id : `${q.id}-${uuidv4().slice(0, 4)}`,
       difficulty: config.difficulty,
-      sampleAnswer: q.sampleAnswer || generateSampleAnswer(q.title),
+      sampleAnswer: q.sampleAnswer || generateSampleAnswer(q.title, config.jobTitle, config.identity),
     }));
   } catch {
     // 第二层：固定题库兜底
@@ -69,12 +71,12 @@ function generateFallbackQuestions(config: InterviewConfig): Question[] {
     ...q,
     id: `${q.id}-${uuidv4().slice(0, 4)}`,
     difficulty: config.difficulty,
-    sampleAnswer: q.sampleAnswer || generateSampleAnswer(q.title),
+    sampleAnswer: q.sampleAnswer || generateSampleAnswer(q.title, config.jobTitle, config.identity),
   }));
 }
 
-function generateSampleAnswer(title: string): string {
-  return `针对“${title}”这一问题，建议从岗位实际出发，结合具体案例进行回答。先简要说明背景，再描述你采取的行动与思考过程，最后量化结果并总结经验。这样能够充分体现你的专业能力与岗位匹配度。`;
+function generateSampleAnswer(title: string, jobTitle: string, identity: string): string {
+  return `针对“${title}”这个问题，我会结合自身作为${identity}${jobTitle}的真实经历来回答。先交代当时的背景和关键矛盾，再讲我具体做了什么、为什么这么做，最后用数据和结果来验证成效，并简单总结一下这段经历带给我的成长。`;
 }
 
 export async function generateQuestionFollowUp(
@@ -97,11 +99,11 @@ export async function generateQuestionFollowUp(
   }
 }
 
-export function generateReport(
+export async function generateReport(
   config: InterviewConfig,
   questions: Question[],
   answers: { questionId: string; content: string }[]
-): Report {
+): Promise<Report> {
   const dimensions: DimensionScore[] = [
     { name: "岗位匹配度", score: 0, fullScore: 25 },
     { name: "逻辑完整度", score: 0, fullScore: 25 },
@@ -131,7 +133,20 @@ export function generateReport(
   else if (totalScore >= 60) level = "及格";
 
   const suggestions = generateSuggestions(answers, dimensions);
-  const comment = generateComment(totalScore, dimensions, answers);
+
+  const commentInput: AICommentInput = {
+    jobTitle: config.jobTitle,
+    identity: config.identity,
+    interviewType: config.interviewType,
+    difficulty: config.difficulty,
+    totalScore,
+    dimensions,
+    qaPairs: answers.map((a) => {
+      const q = questions.find((q) => q.id === a.questionId);
+      return { question: q?.content || "", answer: a.content };
+    }),
+  };
+  const comment = await generateAIComment(commentInput);
 
   return {
     id: uuidv4(),
@@ -173,35 +188,4 @@ function generateSuggestions(
   return suggestions.slice(0, 3);
 }
 
-function generateComment(
-  totalScore: number,
-  dimensions: DimensionScore[],
-  answers: { content: string }[]
-): string {
-  const hasData = answers.some((a) => /\d+%?|提升|下降|增长|增加/.test(a.content));
-  const hasStar = answers.some((a) =>
-    /情境|任务|行动|结果|situation|task|action|result|背景|目标|措施|成效/i.test(a.content)
-  );
 
-  const strong = dimensions.filter((d) => d.score >= 20).map((d) => d.name);
-  const weak = dimensions.filter((d) => d.score < 18).map((d) => d.name);
-
-  let comment = "";
-  if (totalScore >= 85) comment += "你的表现非常亮眼，";
-  else if (totalScore >= 70) comment += "你的整体表现不错，";
-  else comment += "你具备一定的基础，";
-
-  if (strong.length) {
-    comment += `${strong.join("、")}表现较好；`;
-  }
-  if (weak.length) {
-    comment += `${weak.join("、")}还有提升空间。`;
-  } else {
-    comment += "各维度表现较为均衡。";
-  }
-
-  if (!hasData) comment += "但回答中缺少数据支撑，建议补充量化结果。";
-  if (!hasStar) comment += "建议采用 STAR 法则组织答案，让经历更有说服力。";
-
-  return comment;
-}

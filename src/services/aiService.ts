@@ -20,6 +20,16 @@ export interface AIFollowUpInput {
   history?: string[];
 }
 
+export interface AICommentInput {
+  jobTitle: string;
+  identity: string;
+  interviewType: string;
+  difficulty: string;
+  totalScore: number;
+  dimensions: { name: string; score: number; fullScore: number }[];
+  qaPairs: { question: string; answer: string }[];
+}
+
 const AI_API_KEY =
   process.env.NEXT_PUBLIC_AI_API_KEY ||
   "e589021fd574463aae48640d4d9962ff.CzE2tU9R6zKDwk55";
@@ -151,6 +161,17 @@ function parseAIQuestions(content: string): ParsedAIQuestion[] {
 /**
  * Mock AI 生成：基于岗位模板 + 随机组合生成多样化题目
  */
+function generateMockSampleAnswer(title: string, jobTitle: string, identity: string): string {
+  const displayTitle = title.startsWith("AI生成题目") ? "这道题" : `“${title}”`;
+  const variations = [
+    `如果我来回答${displayTitle}，我会从一段真实经历切入，而不是背套路。作为${identity}${jobTitle}，我会讲一个自己真正参与过的项目，说说当时的情境、我做了什么判断、中间踩过什么坑，最后结果怎么样。重点是让面试官能感受到我的思考过程，而不是只听到一个标准答案。`,
+    `面对${displayTitle}，我习惯先交代背景，再讲具体行动，最后用数据收尾。作为${identity}${jobTitle}，我会挑一个和这个问题最相关的经历，不用太多空话，把我是怎么推动事情落地的过程讲清楚，让回答有细节、有说服力。`,
+    `我觉得${displayTitle}没有标准答案，关键看你有没有真实的料。我会结合自身作为${identity}${jobTitle}的经历，讲一个具体场景，突出我在其中的角色和贡献，顺便带上一两个数字，让面试官觉得我不是在背模板。`,
+    `回答${displayTitle}时，我会先想清楚面试官想考察什么，再从自己的经历里找最匹配的例子。作为${identity}${jobTitle}，我会用比较自然的语气把事情的经过讲出来，包括当时的难点、我的选择，以及最后的结果，避免罗列一二三条。`,
+  ];
+  return variations[Math.floor(Math.random() * variations.length)];
+}
+
 function generateMockQuestions(input: AIQuestionInput): Question[] {
   const { jobTitle, identity, interviewType, difficulty, count = 5, resume, jd, companyStyle, pressureMode } = input;
   const categoryQuestions = getQuestionsByCategory(jobTitle);
@@ -165,7 +186,7 @@ function generateMockQuestions(input: AIQuestionInput): Question[] {
       title: q.title,
       content: rewriteQuestion(q.content, jobTitle, identity, interviewType, companyStyle, pressureMode, keywords),
       difficulty: difficulty as Question["difficulty"],
-      sampleAnswer: q.sampleAnswer,
+      sampleAnswer: generateMockSampleAnswer(q.title, jobTitle, identity),
       aiGenerated: true,
     }));
   }
@@ -182,7 +203,7 @@ function generateMockQuestions(input: AIQuestionInput): Question[] {
       tags: template.tags,
       difficulty: difficulty as Question["difficulty"],
       category: "AI生成",
-      sampleAnswer: template.sampleAnswer.replace(/\{jobTitle\}/g, jobTitle).replace(/\{identity\}/g, identity),
+      sampleAnswer: generateMockSampleAnswer(template.title, jobTitle, identity),
       aiGenerated: true,
     });
   }
@@ -334,16 +355,19 @@ export async function generateAIQuestions(input: AIQuestionInput): Promise<Quest
       return generateMockQuestions(input);
     }
 
-    return parsed.map((q, index) => ({
-      id: `ai-${Date.now()}-${index}`,
-      title: q.title || `AI生成题目 ${index + 1}`,
-      content: q.content || q.question || "",
-      tags: q.tags || [input.interviewType, input.difficulty],
-      difficulty: (q.difficulty as Question["difficulty"]) || (input.difficulty as Question["difficulty"]),
-      category: q.category || "AI生成",
-      sampleAnswer: q.sampleAnswer || "",
-      aiGenerated: true,
-    }));
+    return parsed.map((q, index) => {
+      const title = q.title || `AI生成题目 ${index + 1}`;
+      return {
+        id: `ai-${Date.now()}-${index}`,
+        title,
+        content: q.content || q.question || "",
+        tags: q.tags || [input.interviewType, input.difficulty],
+        difficulty: (q.difficulty as Question["difficulty"]) || (input.difficulty as Question["difficulty"]),
+        category: q.category || "AI生成",
+        sampleAnswer: q.sampleAnswer || generateMockSampleAnswer(title, input.jobTitle, input.identity),
+        aiGenerated: true,
+      };
+    });
   } catch {
     return generateMockQuestions(input);
   }
@@ -465,4 +489,65 @@ function generateMockFollowUp(input: AIFollowUpInput): string {
 
   const unused = generic.filter((q) => !history.includes(q));
   return unused.length ? pick(unused) : pick(generic);
+}
+
+/**
+ * 构建综合点评 prompt
+ */
+function buildCommentPrompt(input: AICommentInput): string {
+  const { jobTitle, identity, interviewType, difficulty, totalScore, dimensions, qaPairs } = input;
+
+  const dimensionText = dimensions
+    .map((d) => `${d.name}：${d.score}/${d.fullScore}`)
+    .join("\n");
+
+  const qaText = qaPairs
+    .map((qa, index) => `第 ${index + 1} 题：${qa.question}\n候选人回答：${qa.answer}`)
+    .join("\n\n");
+
+  return `你是一名资深面试官，刚结束一场针对 ${jobTitle} 岗位的 ${interviewType}（难度：${difficulty}，候选人身份：${identity}）。
+
+面试总分：${totalScore}/100
+各维度得分：
+${dimensionText}
+
+面试问答内容：
+${qaText}
+
+请基于以上真实面试表现，写一段 80-150 字的综合点评。要求：
+1. 像真人面试官一样口语化表达，不要分点、不要列 1/2/3
+2. 具体指出 1-2 个亮点和 1-2 个可改进点
+3. 点评要和题目、回答内容相关，避免泛泛而谈
+4. 只输出点评文字本身，不要标题、不要解释`;
+}
+
+/**
+ * 生成 AI 综合点评
+ */
+export async function generateAIComment(input: AICommentInput): Promise<string> {
+  if (!hasRealAI()) {
+    return generateMockComment(input);
+  }
+
+  try {
+    const prompt = buildCommentPrompt(input);
+    const content = await callAI(prompt);
+    return content.trim() || generateMockComment(input);
+  } catch {
+    return generateMockComment(input);
+  }
+}
+
+function generateMockComment(input: AICommentInput): string {
+  const { totalScore, dimensions } = input;
+  const strong = dimensions.filter((d) => d.score >= 20).map((d) => d.name);
+  const weak = dimensions.filter((d) => d.score < 18).map((d) => d.name);
+
+  if (totalScore >= 85) {
+    return `整体表现比较亮眼，${strong.join("、")}给人印象较深。回答思路清晰，能结合具体场景展开。如果能在${weak.length ? weak.join("、") : "细节深度"}上再加强一些，会更有说服力。`;
+  }
+  if (totalScore >= 70) {
+    return `基础不错，${strong.length ? strong.join("、") + "有可取之处" : "表达比较流畅"}。但${weak.length ? weak.join("、") : "部分回答"}还可以更扎实，建议多补充数据、案例和结构化表达。`;
+  }
+  return `具备一定的基础，但在${weak.length ? weak.join("、") : "岗位匹配度和表达深度"}上还有较大提升空间。建议后续练习时多结合岗位核心要求，用 STAR 法则组织答案，并补充量化结果。`;
 }
